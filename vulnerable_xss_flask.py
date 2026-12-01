@@ -1,7 +1,16 @@
+import logging
 from flask import Flask, request
 from markupsafe import escape
+from prometheus_flask_exporter import PrometheusMetrics
+
+logging.basicConfig(
+    filename='/tmp/flask_security.log',
+    level=logging.INFO,
+    format='%(asctime)s [%(levelname)s] %(message)s'
+)
 
 app = Flask(__name__)
+metrics = PrometheusMetrics(app)
 
 @app.after_request
 def add_security_headers(response):
@@ -14,8 +23,12 @@ def add_security_headers(response):
 
 @app.route('/')
 def index():
-    # MITIGACION: Escape de caracteres HTML/JS mediante markupsafe.escape()
-    user_input = escape(request.args.get('input', ''))
+    raw_input = request.args.get('input', '')
+    if any(tag in raw_input.lower() for tag in ['<script', 'onerror=', 'onload=', 'javascript:']):
+        logging.warning(f"INCIDENTE SEGURIDAD DETECTADO - Intento XSS bloqueado desde IP {request.remote_addr}: payload={raw_input}")
+    else:
+        logging.info(f"Peticion normal desde IP {request.remote_addr}: input={raw_input}")
+    user_input = escape(raw_input)
     return f'<h1>{user_input}</h1>'
 
 if __name__ == "__main__":
