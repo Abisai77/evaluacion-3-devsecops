@@ -50,7 +50,7 @@ pipeline {
                     ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
                     -t "http://127.0.0.1:5000/?input=test" \
                     -z "-Xmx512m" \
-                    -r zap_report_vulnerable.html || true
+                    -r zap_report_mitigado.html || true
                 '''
             }
         }
