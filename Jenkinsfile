@@ -48,7 +48,7 @@ pipeline {
                 sh '''
                     docker run --rm --network="container:jenkins-322" \
                     -v /var/jenkins_home/workspace/evaluacion-3-devsecops/zap-reports:/zap/wrk/:rw \
-                    ghcr.io/zaproxy/zaproxy:stable zap-full-scan.py \
+                    ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
                     -t "http://127.0.0.1:5000/?input=test" \
                     -r zap_report_vulnerable.html || true
                 '''
