@@ -47,10 +47,11 @@ pipeline {
                 sh 'mkdir -p "${WORKSPACE}/zap-reports" && chmod -R 777 "${WORKSPACE}/zap-reports"'
                 sh '''
                     docker run --rm -u root --network="container:jenkins-322" \
-                    -v "${WORKSPACE}/zap-reports:/zap/wrk/:rw" \
+                    --volumes-from jenkins-322 \
+                    -w "${WORKSPACE}/zap-reports" \
                     ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
                     -t "http://127.0.0.1:5000/?input=test" \
-                    -r zap_report_vulnerable.html || true
+                    -r "${WORKSPACE}/zap-reports/zap_report_vulnerable.html" || true
                 '''
                 sh 'ls -lh "${WORKSPACE}/zap-reports/zap_report_vulnerable.html"'
             }
