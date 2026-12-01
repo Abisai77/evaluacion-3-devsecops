@@ -44,15 +44,15 @@ pipeline {
         stage('DAST - OWASP ZAP') {
             steps {
                 echo '--- ETAPA 5: PRUEBAS AUTOMATIZADAS DE SEGURIDAD (OWASP ZAP) ---'
-                sh 'mkdir -p zap-reports && chmod 777 zap-reports'
+                sh 'mkdir -p "${WORKSPACE}/zap-reports" && chmod -R 777 "${WORKSPACE}/zap-reports"'
                 sh '''
-                    docker run --rm --network="container:jenkins-322" \
-                    -v /var/jenkins_home/workspace/evaluacion-3-devsecops/zap-reports:/zap/wrk/:rw \
+                    docker run --rm -u root --network="container:jenkins-322" \
+                    -v "${WORKSPACE}/zap-reports:/zap/wrk/:rw" \
                     ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
                     -t "http://127.0.0.1:5000/?input=test" \
                     -r zap_report_vulnerable.html || true
                 '''
-                sh 'ls -lh zap-reports/zap_report_vulnerable.html'
+                sh 'ls -lh "${WORKSPACE}/zap-reports/zap_report_vulnerable.html"'
             }
         }
     }
