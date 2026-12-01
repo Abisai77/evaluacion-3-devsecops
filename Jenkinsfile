@@ -35,11 +35,30 @@ pipeline {
         stage('Deploy') {
             steps {
                 echo '--- ETAPA 4: DESPLIEGUE (Desplegando aplicacion en puerto 5000) ---'
-                sh 'pkill -f "python3.*vulnerable_xss_flask.py" || true'
+                sh 'pkill -9 -f "vulnerable_xss_flask.py" || true'
                 sh 'JENKINS_NODE_COOKIE=dontKillMe nohup python3 vulnerable_xss_flask.py > app.log 2>&1 &'
                 sh 'sleep 3'
                 sh 'curl -s "http://127.0.0.1:5000/?input=HolaSecureDev"'
             }
+        }
+        stage('DAST - OWASP ZAP') {
+            steps {
+                echo '--- ETAPA 5: PRUEBAS AUTOMATIZADAS DE SEGURIDAD (OWASP ZAP) ---'
+                sh 'mkdir -p zap-reports && chmod 777 zap-reports'
+                sh '''
+                    docker run --rm --network="container:jenkins-322" \
+                    -v /var/jenkins_home/workspace/evaluacion-3-devsecops/zap-reports:/zap/wrk/:rw \
+                    ghcr.io/zaproxy/zaproxy:stable zap-full-scan.py \
+                    -t "http://127.0.0.1:5000/?input=test" \
+                    -r zap_report_vulnerable.html || true
+                '''
+                sh 'ls -lh zap-reports/zap_report_vulnerable.html'
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: 'zap-reports/*.html', allowEmptyArchive: true
         }
     }
 }
